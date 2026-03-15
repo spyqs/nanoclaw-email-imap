@@ -26,6 +26,7 @@ import {
   stopContainer,
 } from './container-runtime.js';
 import { detectAuthMode } from './credential-proxy.js';
+import { readEnvFile } from './env.js';
 import { validateAdditionalMounts } from './mount-security.js';
 import { RegisteredGroup } from './types.js';
 
@@ -220,6 +221,18 @@ function buildContainerArgs(
 
   // Pass host timezone so container's local time matches the user's
   args.push('-e', `TZ=${TIMEZONE}`);
+
+  // Pass email credentials if configured (for IMAP/SMTP MCP server)
+  const emailEnvKeys = [
+    'EMAIL_IMAP_HOST', 'EMAIL_IMAP_PORT', 'EMAIL_IMAP_USER', 'EMAIL_IMAP_PASS',
+    'EMAIL_SMTP_HOST', 'EMAIL_SMTP_PORT', 'EMAIL_SMTP_USER', 'EMAIL_SMTP_PASS',
+    'EMAIL_FROM_ADDRESS',
+  ];
+  const emailEnv = readEnvFile(emailEnvKeys);
+  for (const key of emailEnvKeys) {
+    const val = process.env[key] || emailEnv[key];
+    if (val) args.push('-e', `${key}=${val}`);
+  }
 
   // Route API traffic through the credential proxy (containers never see real secrets)
   args.push(

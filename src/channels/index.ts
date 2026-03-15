@@ -3,6 +3,9 @@
 
 // discord
 
+// email-imap
+import './email-imap.js';
+
 // gmail
 
 // slack
